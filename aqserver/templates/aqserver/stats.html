@@ -1,0 +1,42 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}Статистика - {{ poll.title }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-12">
+    <h1 class="text-3xl font-bold mb-2">{{ poll.title }}</h1>
+    <p class="text-gray-600 mb-4">{{ poll.description }}</p>
+    <p class="text-sm text-gray-500 mb-8">Всего ответов: {{ poll.total_responses }}</p>
+    
+    {% for q in stats %}
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h3 class="text-xl font-bold mb-4">{{ forloop.counter }}. {{ q.text }}</h3>
+            <p class="text-sm text-gray-500 mb-4">Ответов: {{ q.total }}</p>
+            
+            {% if q.type == 'text' %}
+                <div class="bg-gray-50 p-4 rounded">
+                    {% for answer, data in q.answers.items %}
+                        <div class="border-b py-2">{{ answer }}</div>
+                    {% empty %}
+                        <p class="text-gray-500">Нет ответов</p>
+                    {% endfor %}
+                </div>
+            {% else %}
+                {% for answer, data in q.answers.items %}
+                    <div class="mb-3">
+                        <div class="flex justify-between mb-1">
+                            <span>{{ answer }}</span>
+                            <span>{{ data.count }} ({{ data.percent }}%)</span>
+                        </div>
+                        <div class="bg-gray-200 rounded-full h-4">
+                            <div class="bg-purple-600 h-4 rounded-full" style="width: {{ data.percent }}%"></div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <p class="text-gray-500">Нет ответов</p>
+                {% endfor %}
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

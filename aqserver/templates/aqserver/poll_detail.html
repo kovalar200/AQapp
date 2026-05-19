@@ -1,0 +1,25 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}{{ poll.title }} - детали{% endblock %}
+
+{% block content %}
+<div class="uk-card uk-card-default uk-card-body">
+    <h1>{{ poll.title }}</h1>
+    <p>{{ poll.description }}</p>
+
+    <div class="uk-grid uk-margin-top" uk-grid>
+        <div class="uk-width-1-2">
+            <p>Статус: <span class="uk-badge">{{ poll.get_status_display }}</span></p>
+            <p>Всего ответов: {{ answers_count }}</p>
+            <p>Дата создания: {{ poll.created_at|date:"d.m.Y" }}</p>
+            <p>Ссылка: <code>/poll/{{ poll.id }}/</code></p>
+        </div>
+    </div>
+
+    <div class="uk-margin-top">
+        <a href="{% url 'report' poll.id %}?format=pdf" class="uk-button uk-button-primary">Скачать PDF</a>
+        <a href="{% url 'report' poll.id %}?format=csv" class="uk-button uk-button-default">Экспорт CSV</a>
+        <a href="{% url 'report' poll.id %}?format=json" class="uk-button uk-button-default">Экспорт JSON</a>
+    </div>
+</div>
+{% endblock %}

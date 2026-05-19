@@ -1,0 +1,31 @@
+{% extends 'aqserver/base.html' %}
+
+{% block content %}
+<div class="gradient-bg text-white py-20">
+    <div class="container mx-auto px-6 text-center">
+        <h1 class="text-5xl font-bold mb-4">Создавайте опросы за минуты</h1>
+        <p class="text-xl mb-8">Собирайте ответы и получайте готовые отчёты</p>
+        {% if not user.is_authenticated %}
+            <a href="{% url 'register' %}" class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:shadow-lg">Начать бесплатно</a>
+        {% else %}
+            <a href="{% url 'create_poll' %}" class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:shadow-lg">Создать опрос</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container mx-auto px-6 py-12">
+    <h2 class="text-3xl font-bold text-center mb-8">Доступные опросы</h2>
+    <div class="grid md:grid-cols-3 gap-6">
+        {% for poll in polls %}
+            <div class="bg-white rounded-lg shadow-md p-6 card-hover">
+                <h3 class="text-xl font-bold mb-2">{{ poll.title }}</h3>
+                <p class="text-gray-600 mb-4">{{ poll.description|truncatechars:100 }}</p>
+                <p class="text-sm text-gray-500 mb-4">Ответов: {{ poll.total_responses }}</p>
+                <a href="{% url 'take_poll' poll.id %}" class="bg-purple-600 text-white px-4 py-2 rounded-lg inline-block hover:bg-purple-700">Пройти опрос</a>
+            </div>
+        {% empty %}
+            <div class="col-span-3 text-center text-gray-500 py-12">Пока нет доступных опросов</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

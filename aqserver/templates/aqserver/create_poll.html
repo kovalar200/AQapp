@@ -1,0 +1,110 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}Создать опрос{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-12">
+    <div class="max-w-3xl mx-auto">
+        <h1 class="text-3xl font-bold mb-8">Создание опроса</h1>
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="mb-4">
+                <label class="block font-bold mb-2">Название</label>
+                <input type="text" id="pollTitle" class="w-full border rounded-lg px-3 py-2" placeholder="Введите название">
+            </div>
+            <div class="mb-4">
+                <label class="block font-bold mb-2">Описание</label>
+                <textarea id="pollDesc" rows="3" class="w-full border rounded-lg px-3 py-2" placeholder="Описание опроса"></textarea>
+            </div>
+
+            <div id="questions" class="mb-4">
+                <h3 class="font-bold mb-2">Вопросы</h3>
+                <div id="questionsList"></div>
+                <button type="button" onclick="addQuestion()" class="bg-gray-200 px-4 py-2 rounded-lg hover:bg-gray-300">+ Добавить вопрос</button>
+            </div>
+
+            <button onclick="savePoll()" class="bg-purple-600 text-white px-6 py-3 rounded-lg w-full font-semibold hover:bg-purple-700">Создать опрос</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let questionId = 0;
+
+function addQuestion() {
+    questionId++;
+    const div = document.createElement('div');
+    div.className = 'border rounded-lg p-4 mb-3';
+    div.id = `q_${questionId}`;
+    div.innerHTML = `
+        <input type="text" id="q_text_${questionId}" class="w-full border rounded-lg px-3 py-2 mb-2" placeholder="Текст вопроса">
+        <select id="q_type_${questionId}" class="w-full border rounded-lg px-3 py-2 mb-2" onchange="toggleOptions(${questionId})">
+            <option value="3">📝 Текстовый ответ</option>
+            <option value="1">🔘 Одиночный выбор</option>
+            <option value="2">✅ Множественный выбор</option>
+            <option value="4">⭐ Шкала оценки (1-5)</option>
+        </select>
+        <div id="q_opts_${questionId}" style="display:none;">
+            <textarea class="w-full border rounded-lg px-3 py-2 mb-2" rows="2" placeholder="Варианты (каждый с новой строки)"></textarea>
+        </div>
+        <label class="inline-flex items-center">
+            <input type="checkbox" id="q_req_${questionId}" checked> <span class="ml-2">Обязательный</span>
+        </label>
+        <button onclick="removeQuestion(${questionId})" class="text-red-600 ml-4">Удалить</button>
+    `;
+    document.getElementById('questionsList').appendChild(div);
+}
+
+function toggleOptions(id) {
+    const type = document.getElementById(`q_type_${id}`).value;
+    const optsDiv = document.getElementById(`q_opts_${id}`);
+    optsDiv.style.display = (type === '1' || type === '2') ? 'block' : 'none';
+}
+
+function removeQuestion(id) {
+    document.getElementById(`q_${id}`).remove();
+}
+
+async function savePoll() {
+    const title = document.getElementById('pollTitle').value;
+    const description = document.getElementById('pollDesc').value;
+    const questions = [];
+
+    for (let i = 1; i <= questionId; i++) {
+        const qDiv = document.getElementById(`q_${i}`);
+        if (!qDiv) continue;
+
+        const text = document.getElementById(`q_text_${i}`).value;
+        if (!text) continue;
+
+        const type = document.getElementById(`q_type_${i}`).value;
+        const is_required = document.getElementById(`q_req_${i}`).checked;
+
+        let options = [];
+        const optsDiv = document.getElementById(`q_opts_${i}`);
+        if (optsDiv && optsDiv.style.display === 'block') {
+            const optsText = optsDiv.querySelector('textarea').value;
+            options = optsText.split('\n').filter(o => o.trim());
+        }
+
+        questions.push({text, type_id: type, is_required, options});
+    }
+
+    if (!title) { alert('Введите название'); return; }
+    if (questions.length === 0) { alert('Добавьте вопросы'); return; }
+
+    const response = await fetch('/create/', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify({title, description, questions})
+    });
+
+    const data = await response.json();
+    if (data.success) {
+        alert('Опрос создан!');
+        window.location.href = '/my-polls/';
+    } else {
+        alert('Ошибка: ' + data.error);
+    }
+}
+</script>
+{% endblock %}

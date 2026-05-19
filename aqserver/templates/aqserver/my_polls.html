@@ -1,0 +1,44 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}Мои опросы{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-12">
+    <h1 class="text-3xl font-bold mb-8">Мои опросы</h1>
+
+    <div class="grid md:grid-cols-2 gap-6">
+        {% for poll in polls %}
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-bold mb-2">{{ poll.title }}</h2>
+                <p class="text-gray-600 mb-4">{{ poll.description|truncatechars:150 }}</p>
+                <div class="flex justify-between text-sm text-gray-500 mb-4">
+                    <span>Ответов: {{ poll.total_responses }}</span>
+                    <span>{{ poll.created_at|date:"d.m.Y" }}</span>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{% url 'poll_stats' poll.id %}" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Статистика</a>
+                    <a href="{% url 'export_csv' poll.id %}" class="bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">CSV</a>
+                    <a href="{% url 'take_poll' poll.id %}" class="bg-gray-600 text-white px-3 py-1 rounded hover:bg-gray-700">Пройти</a>
+                    <button onclick="deletePoll({{ poll.id }})" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">Удалить</button>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-span-2 text-center text-gray-500 py-12">
+                У вас пока нет опросов. <a href="{% url 'create_poll' %}" class="text-purple-600">Создать первый опрос</a>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+async function deletePoll(id) {
+    if (confirm('Удалить опрос?')) {
+        const response = await fetch(`/poll/${id}/delete/`, {
+            method: 'POST',
+            headers: {'X-CSRFToken': '{{ csrf_token }}'}
+        });
+        if (response.ok) location.reload();
+    }
+}
+</script>
+{% endblock %}

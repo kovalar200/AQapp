@@ -1,0 +1,94 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}{{ poll.title }} - AQ Опросы{% endblock %}
+
+{% block content %}
+<div class="uk-card uk-card-default uk-card-body">
+    <h1>{{ poll.title }}</h1>
+    <p>{{ poll.description }}</p>
+
+    <form id="pollForm">
+        {% csrf_token %}
+        {% for question in poll.questions.all %}
+            <div class="uk-margin-large-top">
+                <h4>{{ question.text }}
+                    {% if question.is_required %}
+                        <span class="uk-text-danger">*</span>
+                    {% endif %}
+                </h4>
+
+                {% if question.question_type.code == 'text' %}
+                    <textarea class="uk-textarea" name="question_{{ question.id }}" rows="3"></textarea>
+
+                {% elif question.question_type.code == 'scale' %}
+                    <div class="uk-grid-small" uk-grid>
+                        <label><input type="radio" name="question_{{ question.id }}" value="1"> 1</label>
+                        <label><input type="radio" name="question_{{ question.id }}" value="2"> 2</label>
+                        <label><input type="radio" name="question_{{ question.id }}" value="3"> 3</label>
+                        <label><input type="radio" name="question_{{ question.id }}" value="4"> 4</label>
+                        <label><input type="radio" name="question_{{ question.id }}" value="5"> 5</label>
+                    </div>
+
+                {% elif question.question_type.code == 'single' %}
+                    {% for opt in question.options.all %}
+                        <div>
+                            <label>
+                                <input type="radio" name="question_{{ question.id }}" value="{{ opt.text }}">
+                                {{ opt.text }}
+                            </label>
+                        </div>
+                    {% endfor %}
+
+                {% elif question.question_type.code == 'multiple' %}
+                    {% for opt in question.options.all %}
+                        <div>
+                            <label>
+                                <input type="checkbox" name="question_{{ question.id }}" value="{{ opt.text }}">
+                                {{ opt.text }}
+                            </label>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="uk-button uk-button-primary uk-width-1-1 uk-margin-top">
+            Отправить
+        </button>
+    </form>
+</div>
+
+<script>
+document.getElementById('pollForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const answers = {};
+    const formData = new FormData(this);
+    for (let [key, value] of formData.entries()) {
+        if (key !== 'csrfmiddlewaretoken') {
+            if (answers[key]) {
+                if (!Array.isArray(answers[key])) answers[key] = [answers[key]];
+                answers[key].push(value);
+            } else {
+                answers[key] = value;
+            }
+        }
+    }
+
+    const response = await fetch(window.location.href + 'submit/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: JSON.stringify({answers})
+    });
+
+    if (response.ok) {
+        UIkit.notification('Спасибо за участие!', {status: 'success'});
+        setTimeout(() => window.location.href = '/', 2000);
+    } else {
+        UIkit.notification('Ошибка', {status: 'danger'});
+    }
+});
+</script>
+{% endblock %}

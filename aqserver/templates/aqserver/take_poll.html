@@ -1,0 +1,105 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}{{ poll.title }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-12">
+    <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-6">
+        <h1 class="text-2xl font-bold mb-2">{{ poll.title }}</h1>
+        <p class="text-gray-600 mb-6">{{ poll.description }}</p>
+        
+        <form id="pollForm">
+            {% csrf_token %}
+            {% for question in poll.questions.all %}
+                <div class="mb-6 border-b pb-4">
+                    <p class="font-semibold mb-2">
+                        {{ forloop.counter }}. {{ question.text }}
+                        {% if question.is_required %}<span class="text-red-500">*</span>{% endif %}
+                    </p>
+                    
+                    {% if question.question_type.code == 'text' %}
+                        <textarea name="q_{{ question.id }}" class="w-full border rounded-lg px-3 py-2" rows="3"></textarea>
+                    
+                    {% elif question.question_type.code == 'scale' %}
+                        <div class="flex gap-4">
+                            <label class="inline-flex items-center"><input type="radio" name="q_{{ question.id }}" value="1" class="mr-1"> 1</label>
+                            <label class="inline-flex items-center"><input type="radio" name="q_{{ question.id }}" value="2" class="mr-1"> 2</label>
+                            <label class="inline-flex items-center"><input type="radio" name="q_{{ question.id }}" value="3" class="mr-1"> 3</label>
+                            <label class="inline-flex items-center"><input type="radio" name="q_{{ question.id }}" value="4" class="mr-1"> 4</label>
+                            <label class="inline-flex items-center"><input type="radio" name="q_{{ question.id }}" value="5" class="mr-1"> 5</label>
+                        </div>
+
+                    {% elif question.question_type.code == 'single' %}
+                        {% for opt in question.options.all %}
+                            <div class="mb-2">
+                                <label class="inline-flex items-center">
+                                    <input type="radio" name="q_{{ question.id }}" value="{{ opt.text }}" class="mr-2"> {{ opt.text }}
+                                </label>
+                            </div>
+                        {% endfor %}
+
+                    {% elif question.question_type.code == 'multiple' %}
+                        {% for opt in question.options.all %}
+                            <div class="mb-2">
+                                <label class="inline-flex items-center">
+                                    <input type="checkbox" name="q_{{ question.id }}" value="{{ opt.text }}" class="mr-2"> {{ opt.text }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="bg-purple-600 text-white px-6 py-3 rounded-lg w-full font-semibold hover:bg-purple-700">
+                Отправить ответы
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById('pollForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const answers = {};
+
+    for (let [key, value] of formData.entries()) {
+        if (key === 'csrfmiddlewaretoken') continue;
+
+        if (answers[key]) {
+            if (!Array.isArray(answers[key])) {
+                answers[key] = [answers[key]];
+            }
+            answers[key].push(value);
+        } else {
+            answers[key] = value;
+        }
+    }
+
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    try {
+        const response = await fetch('submit/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({answers: answers})
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert('Спасибо за участие в опросе!');
+            window.location.href = '/';
+        } else {
+            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        }
+    } catch (error) {
+        alert('Ошибка соединения с сервером');
+    }
+});
+</script>
+{% endblock %}

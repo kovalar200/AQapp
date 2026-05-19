@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SurveyApp{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <nav class="bg-white shadow-lg">
+        <div class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <a href="{% url 'index' %}" class="text-xl font-bold text-gray-800">AQApp</a>
+            <div class="space-x-4">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'my_polls' %}" class="text-gray-700 hover:text-purple-600">Мои опросы</a>
+                    <a href="{% url 'create_poll' %}" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">+ Создать</a>
+                    <a href="{% url 'logout' %}" class="text-gray-700 hover:text-red-600">Выход</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="text-gray-700 hover:text-purple-600">Вход</a>
+                    <a href="{% url 'register' %}" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">Регистрация</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+        <div class="container mx-auto px-6 mt-4">
+            {% for message in messages %}
+                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="bg-white mt-12 py-6 text-center text-gray-600">
+        <p>© 2026 AQApp - Создавайте опросы легко</p>
+    </footer>
+</body>
+</html>

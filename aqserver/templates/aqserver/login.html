@@ -1,0 +1,22 @@
+{% extends 'aqserver/base.html' %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-6 py-12">
+    <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
+        <h2 class="text-2xl font-bold text-center mb-6">Вход в систему</h2>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-4">
+                <input type="text" name="username" placeholder="Имя пользователя" class="w-full border rounded-lg px-3 py-2" required>
+            </div>
+            <div class="mb-4">
+                <input type="password" name="password" placeholder="Пароль" class="w-full border rounded-lg px-3 py-2" required>
+            </div>
+            <button type="submit" class="bg-purple-600 text-white px-6 py-3 rounded-lg w-full font-semibold hover:bg-purple-700">Войти</button>
+        </form>
+        <p class="text-center mt-4 text-gray-600">Нет аккаунта? <a href="{% url 'register' %}" class="text-purple-600">Зарегистрируйтесь</a></p>
+    </div>
+</div>
+{% endblock %}
